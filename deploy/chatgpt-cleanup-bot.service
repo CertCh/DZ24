@@ -1,0 +1,32 @@
+[Unit]
+Description=Telegram bot: очистка файлового хранилища ChatGPT/OpenAI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cleanupbot
+Group=cleanupbot
+WorkingDirectory=/opt/chatgpt-cleanup-bot
+EnvironmentFile=/etc/chatgpt-cleanup-bot.env
+ExecStart=/usr/bin/python3 /opt/chatgpt-cleanup-bot/chatgpt_cleanup_bot.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# базовая изоляция: боту не нужен доступ никуда, кроме сети
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

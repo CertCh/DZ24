@@ -478,7 +478,13 @@ def delete_files(
     workers: int = 4,
     delay: float = 0.0,
     verbose: bool = False,
+    quiet: bool = False,
+    on_progress: Optional[Callable[[int, int, dict], None]] = None,
 ) -> list[dict]:
+    """Удаляет файлы; ``on_progress(done, total, record)`` вызывается после каждого.
+
+    ``quiet=True`` отключает печать в stdout (режим библиотеки).
+    """
     results: list[dict] = []
     lock = threading.Lock()
     counter = {"done": 0}
@@ -496,12 +502,18 @@ def delete_files(
             counter["done"] += 1
             position = counter["done"]
         mark = {"deleted": "✓", "already-gone": "·"}.get(record["status"], "✗")
-        if verbose or record["status"] == "error":
-            print(f"  [{position}/{len(files)}] {mark} {item.name} ({item.id})")
-            if record.get("error"):
-                print(f"      {record['error']}", file=sys.stderr)
-        elif position % 25 == 0 or position == len(files):
-            print(f"  удалено {position}/{len(files)}")
+        if not quiet:
+            if verbose or record["status"] == "error":
+                print(f"  [{position}/{len(files)}] {mark} {item.name} ({item.id})")
+                if record.get("error"):
+                    print(f"      {record['error']}", file=sys.stderr)
+            elif position % 25 == 0 or position == len(files):
+                print(f"  удалено {position}/{len(files)}")
+        if on_progress is not None:
+            try:
+                on_progress(position, len(files), record)
+            except Exception:  # прогресс не должен ронять удаление
+                pass
         return record
 
     if workers <= 1:
